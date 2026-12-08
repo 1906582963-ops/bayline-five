@@ -67,8 +67,6 @@
       this.drawHarbor(staticCtx);
       this.drawTerraces(staticCtx);
       this.drawGrass(staticCtx);
-      this.drawGoal(staticCtx, 0);
-      this.drawGoal(staticCtx, 104);
       this.drawFascia(staticCtx);
       this.crowd = this.buildCrowd();
     }
@@ -248,14 +246,14 @@
       ground(ctx, [[0, 0], [104, 0], [104, 64], [0, 64]]);
       ctx.clip();
       const turf = ctx.createLinearGradient(0, 198, 0, 481);
-      turf.addColorStop(0, '#39734d');
-      turf.addColorStop(.38, '#548a45');
-      turf.addColorStop(1, '#28493a');
+      turf.addColorStop(0, '#2d774b');
+      turf.addColorStop(.38, '#358949');
+      turf.addColorStop(1, '#245541');
       ctx.fillStyle = turf;
       ctx.fillRect(0, 178, WIDTH, 345);
       for (let i = 0; i < 12; i++) {
         const x = i * 104 / 12;
-        ground(ctx, [[x, 0], [x + 104 / 12, 0], [x + 104 / 12, 64], [x, 64]], i % 2 ? '#203e351b' : '#bfde6d27');
+        ground(ctx, [[x, 0], [x + 104 / 12, 0], [x + 104 / 12, 64], [x, 64]], i % 2 ? '#173d3425' : '#a8dd6d33');
       }
       const light = ctx.createRadialGradient(684, 240, 12, 684, 240, 516);
       light.addColorStop(0, '#edf08b37');
@@ -272,15 +270,15 @@
       }
       ctx.restore();
 
-      const chalk = '#dceba5d9';
+      const chalk = '#fff1cde8';
       const outline = [[0, 0], [104, 0], [104, 64], [0, 64], [0, 0]];
-      fieldLine(ctx, outline, '#1d362db0', 5);
-      fieldLine(ctx, outline, chalk, 2.05);
-      fieldLine(ctx, [[52, 0], [52, 64]], chalk, 1.85);
-      fieldLine(ctx, circle(52, 32, 9.3), chalk, 1.85);
+      fieldLine(ctx, outline, '#1d362db0', 6);
+      fieldLine(ctx, outline, chalk, 3.2);
+      fieldLine(ctx, [[52, 0], [52, 64]], chalk, 3.0);
+      fieldLine(ctx, circle(52, 32, 9.3), chalk, 3.0);
       for (const side of [0, 1]) this.drawPenaltyArea(ctx, side, chalk);
       for (const [x, y, start] of [[0, 0, 0], [104, 0, Math.PI * .5], [104, 64, Math.PI], [0, 64, Math.PI * 1.5]]) {
-        fieldLine(ctx, circle(x, y, 1.85, start, start + Math.PI / 2, 14), chalk, 1.55);
+        fieldLine(ctx, circle(x, y, 1.85, start, start + Math.PI / 2, 14), chalk, 2.4);
       }
       for (const x of [11, 52, 93]) {
         const spot = project(x, 32);
@@ -293,27 +291,36 @@
     drawPenaltyArea(ctx, side, chalk) {
       const end = side ? 104 : 0;
       const sign = side ? -1 : 1;
-      fieldLine(ctx, [[end, 12], [end + sign * 17, 12], [end + sign * 17, 52], [end, 52]], chalk, 1.8);
-      fieldLine(ctx, [[end, 20], [end + sign * 6, 20], [end + sign * 6, 44], [end, 44]], chalk, 1.6);
+      fieldLine(ctx, [[end, 12], [end + sign * 17, 12], [end + sign * 17, 52], [end, 52]], chalk, 2.8);
+      fieldLine(ctx, [[end, 20], [end + sign * 6, 20], [end + sign * 6, 44], [end, 44]], chalk, 2.8);
       const start = side ? Math.PI - .92 : -.92;
       const finish = side ? Math.PI + .92 : .92;
-      fieldLine(ctx, circle(end + sign * 11, 32, 9.8, start, finish, 20), chalk, 1.65);
+      fieldLine(ctx, circle(end + sign * 11, 32, 9.8, start, finish, 20), chalk, 2.6);
     }
 
-    drawGoal(ctx, x) {
+    drawGoal(ctx, x, impact) {
       const sign = x === 0 ? -1 : 1;
       const back = x + sign * 5.2;
       const { goalTop: a, goalBottom: b, bar: h } = PITCH;
+      const sag = (y, z) => {
+        if (!impact) return back;
+        const ripple = Math.sin(impact.age * 17 - Math.abs(y - impact.y) * .36) * Math.exp(-impact.age * 3.1);
+        return back + sign * (Math.sin((y - a) / (b - a) * Math.PI) * (0.25 + 0.75 * Math.sin(z / h * Math.PI))) * ripple * 5.3;
+      };
       ground(ctx, [[x, a], [back, a], [back, b], [x, b]], '#132b39a8');
       ground(ctx, [[x, a, h], [back, a, h], [back, b, h], [x, b, h]], '#e0f5d633');
       ground(ctx, [[back, a], [back, a, h], [back, b, h], [back, b]], '#7ca6a53d');
       for (let d = a; d <= b + .01; d += 1.5) {
-        fieldLine(ctx, [[x, d, h], [back, d, h], [back, d, 0]], '#e0edde85', .75);
+        fieldLine(ctx, [[x, d, h], [sag(d, h), d, h], [sag(d, h / 2), d, h / 2], [sag(d, 0), d, 0]], '#e1efdaaa', 1.05);
       }
       for (let j = 0; j <= 4; j++) {
         const t = j / 4;
         fieldLine(ctx, [[x + (back - x) * t, a, h], [x + (back - x) * t, b, h]], '#c8e0d88c', .75);
-        fieldLine(ctx, [[back, a, h * t], [back, b, h * t]], '#d6eadd9e', .75);
+        const mesh = Array.from({ length: 10 }, (_, i) => {
+          const y = a + (b - a) * i / 9;
+          return [sag(y, h * t), y, h * t];
+        });
+        fieldLine(ctx, mesh, '#d6eaddbd', 1.0);
       }
       for (const y of [a, b]) {
         fieldLine(ctx, [[x, y], [back, y], [back, y, h], [x, y, h]], '#a9c3bb', 1.9);
@@ -323,8 +330,8 @@
           fieldLine(ctx, [[x + (back - x) * t, y], [x + (back - x) * t, y, h]], '#deecd995', .75);
         }
       }
-      fieldLine(ctx, [[x, a], [x, a, h], [x, b, h], [x, b]], '#263c46', 5.1);
-      fieldLine(ctx, [[x, a], [x, a, h], [x, b, h], [x, b]], '#faf5de', 3.1);
+      fieldLine(ctx, [[x, a], [x, a, h], [x, b, h], [x, b]], '#263c46', 7);
+      fieldLine(ctx, [[x, a], [x, a, h], [x, b, h], [x, b]], '#faf5de', 4.5);
     }
 
     drawFascia(ctx) {
@@ -360,7 +367,8 @@
     }
 
     drawSpectators(ctx, match) {
-      const cheer = match.phase === 'goal' ? 1.6 : 0.23;
+      const raised = match.phase === 'goal' || (match.phase === 'full' && match.winner !== null);
+      const cheer = raised ? 2.6 : 0.23;
       for (const person of this.crowd) {
         const { x, scale, color } = person;
         const bounce = Math.max(0, Math.sin(match.time * 7 + person.phase)) * scale * cheer;
@@ -371,15 +379,25 @@
           line(ctx, [{ x: x - 2 * scale, y: y - 1.6 * scale }, { x, y: y + scale }, { x: x + 2 * scale, y: y - 2 * scale }], color, scale * .75);
         }
       }
+      if (raised) {
+        const color = TEAMS[match.phase === 'goal' ? match.celebration.side : match.winner].accent;
+        for (let i = 0; i < 11; i++) {
+          const x = 207 + i * 77;
+          const y = 181 + (i % 3) * 6;
+          const flap = Math.sin(match.time * 10 + i) * 4;
+          line(ctx, [{ x, y }, { x, y: y - 13 }], '#e6efcc', 1.3);
+          polygon(ctx, [{ x, y: y - 13 }, { x: x + 14, y: y - 15 + flap }, { x: x + 12, y: y - 6 + flap }, { x, y: y - 5 }], color);
+        }
+      }
     }
 
-    drawPlayer(ctx, player, selected, time) {
+    drawPlayer(ctx, player, selected, time, dive = 0) {
       const team = TEAMS[player.side];
       const p = project(player.x, player.y);
       const moving = Math.min(1, Math.hypot(player.vx, player.vy) / 13);
       const foot = Math.sin(player.gait) * 6.1 * moving;
       const direction = player.facing.x < 0 ? -1 : 1;
-      const scale = (p.scale * .91 + .4) * 1.13;
+      const scale = (p.scale * .82 + .48) * 1.2;
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.scale(scale, scale);
@@ -390,6 +408,10 @@
         ctx.strokeStyle = '#ebff7b';
         ctx.lineWidth = 1.75;
         ctx.stroke();
+      }
+      if (dive) {
+        ctx.translate(dive * 12, Math.abs(dive) * -4);
+        ctx.rotate(dive * 1.05);
       }
       ctx.translate(0, -Math.abs(Math.cos(player.gait)) * moving * 1.7);
       ctx.lineCap = 'round';
@@ -404,13 +426,16 @@
       for (const sign of [-1, 1]) {
         line(ctx, [{ x: sign * 5, y: -21 }, { x: sign * 7.4 - foot * .26, y: -16.4 }, { x: sign * 8.2 - foot * .58, y: -14.1 }], skin, 3.5);
       }
-      const jersey = player.index === 0 ? (player.side ? '#e5dd8f' : '#c5a5f6') : team.color;
+      const jersey = player.index === 0 ? (player.side ? '#ffbc51' : '#dd9af2') : team.color;
       polygon(ctx, [{ x: -6.4, y: -23 }, { x: -2.4, y: -24.1 }, { x: 4, y: -24.1 }, { x: 6.4, y: -21.5 }, { x: 4.8, y: -12.9 }, { x: -4.7, y: -12.9 }], jersey);
-      polygon(ctx, [{ x: -6.4, y: -23 }, { x: -2.3, y: -23.9 }, { x: -1.4, y: -12.9 }, { x: -4.7, y: -12.9 }], team.dark);
-      line(ctx, [{ x: -.9, y: -22.5 }, { x: 4.8, y: -22.7 }], team.light, 1.2);
+      ctx.strokeStyle = '#192031';
+      ctx.lineWidth = 1.05;
+      ctx.stroke();
+      if (player.side === 0) polygon(ctx, [{ x: -5.7, y: -22.5 }, { x: -2.8, y: -23.4 }, { x: 5, y: -16.5 }, { x: 4.7, y: -13.4 }], team.light);
+      else line(ctx, [{ x: -5.3, y: -22.2 }, { x: -.9, y: -23.4 }, { x: 5, y: -22.3 }], team.light, 1.75);
       ctx.textAlign = 'center';
       ctx.font = '900 7.1px Bahnschrift, Arial';
-      ctx.fillStyle = '#152938';
+      ctx.fillStyle = player.side ? '#fff4ca' : '#2c2030';
       ctx.fillText(String(player.number), 1.2, -16);
       ellipse(ctx, direction * 1.2, -26.7, 3.35, 4.1, skin);
       ellipse(ctx, direction * .65, -29, 3.35, 2.7, player.index % 3 === 0 ? '#624738' : '#272937');
@@ -418,30 +443,68 @@
       if (player === selected) {
         const lift = Math.sin(time * 5.1) * 1.6;
         polygon(ctx, [{ x: -5.8, y: -41 + lift }, { x: 5.8, y: -41 + lift }, { x: 0, y: -33.9 + lift }], '#ecff85');
+        ctx.fillStyle = '#1a2f27';
+        ctx.fillRect(-10, 6, 20, 4);
+        ctx.fillStyle = '#eaff79';
+        ctx.fillRect(-9, 7, 18 * player.stamina, 2);
       }
       ctx.restore();
     }
 
     drawBall(ctx, ball) {
       const floor = project(ball.x, ball.y);
-      const point = project(ball.x, ball.y, ball.z);
+      const point = project(ball.x, ball.y, ball.z * 1.55);
       for (let i = ball.trail.length - 1; i >= 1; i--) {
         const older = ball.trail[i];
         const newest = ball.trail[i - 1];
-        const opacity = .6 * (1 - i / ball.trail.length);
-        const from = project(older.x, older.y, older.z);
-        const to = project(newest.x, newest.y, newest.z);
-        line(ctx, [from, to], `rgba(255,241,176,${opacity})`, 1 + opacity * 4.8);
+        const opacity = .8 * (1 - i / ball.trail.length);
+        const from = project(older.x, older.y, older.z * 1.55);
+        const to = project(newest.x, newest.y, newest.z * 1.55);
+        ctx.lineCap = 'round';
+        line(ctx, [from, to], `rgba(255,241,176,${opacity})`, 2 + opacity * 6);
       }
-      ellipse(ctx, floor.x + 1.4, floor.y + 1.4, 4.8 * floor.scale, 1.9 * floor.scale, '#152a24b3');
-      const radius = 4.6 * point.scale + 1.2;
-      ellipse(ctx, point.x, point.y, radius + .8, radius + .8, '#132d31');
+      ellipse(ctx, floor.x + 2.7, floor.y + 3.6, 8.1 * floor.scale, 3.6 * floor.scale, '#142824cb');
+      const radius = 7.2 + 4.4 * point.scale;
+      ellipse(ctx, point.x, point.y, radius + 2.1, radius + 2.1, '#15242c');
       ellipse(ctx, point.x, point.y, radius, radius, '#f6f3d8');
       ellipse(ctx, point.x + .5, point.y + .3, radius * .36, radius * .34, '#173141', ball.roll);
       for (let i = 0; i < 3; i++) {
         const a = i * TAU / 3 + ball.roll;
         ellipse(ctx, point.x + Math.cos(a) * radius * .76, point.y + Math.sin(a) * radius * .76, radius * .21, radius * .19, '#29424a', a);
       }
+    }
+
+    drawTactics(ctx, match) {
+      const { tactic, pressing, time } = match;
+      if (tactic?.target && tactic.until > time) {
+        const { start, end } = tactic;
+        const from = project(start.x, start.y);
+        const to = project(end.x, end.y);
+        ctx.save();
+        ctx.setLineDash([9, 7]);
+        line(ctx, [from, to], '#fff3bdcf', 2.7);
+        ctx.restore();
+        ctx.beginPath();
+        ctx.ellipse(to.x, to.y, 14, 7, 0, 0, TAU);
+        ctx.strokeStyle = '#fff3bd';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+      const challenger = tactic?.name === 'PRESS' && tactic.until > time ? tactic.player : pressing?.until > time ? pressing.challenger : null;
+      if (!challenger) return;
+      const point = project(challenger.x, challenger.y);
+      const color = TEAMS[challenger.side].accent;
+      ctx.beginPath();
+      ctx.ellipse(point.x, point.y, 16, 7.3, 0, .1, Math.PI - .1);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+      ctx.fillStyle = '#19212f';
+      ctx.fillRect(point.x - 28, point.y - 59, 56, 19);
+      ctx.fillStyle = color;
+      ctx.font = '800 14px Bahnschrift, Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText('PRESS', point.x, point.y - 45);
     }
 
     drawCharge(ctx, match, aim) {
@@ -461,7 +524,7 @@
 
     drawGoalCelebration(ctx, match) {
       const event = match.celebration;
-      const color = TEAMS[event.side].color;
+      const color = TEAMS[event.side].accent;
       const center = project(event.side ? 0 : 104, match.ball.y);
       const age = 4.3 - match.phaseTime;
       const random = seeded(277);
@@ -493,11 +556,21 @@
       const ctx = this.ctx;
       ctx.drawImage(this.scenery, 0, 0);
       this.drawSpectators(ctx, match);
+      const goalAge = 4.3 - match.phaseTime;
+      const goalSide = match.celebration?.side;
+      const impact = match.phase === 'goal' ? { age: goalAge, y: match.ball.y } : null;
+      this.drawGoal(ctx, 0, goalSide === 1 ? impact : null);
+      this.drawGoal(ctx, 104, goalSide === 0 ? impact : null);
       if (match.charging) this.drawCharge(ctx, match, aim);
+      if (match.phase === 'live') this.drawTactics(ctx, match);
       const ordering = [...match.players, match.ball].sort((first, second) => first.y - second.y);
       for (const actor of ordering) {
         if (actor === match.ball) this.drawBall(ctx, actor);
-        else this.drawPlayer(ctx, actor, match.selected, match.time);
+        else {
+          const diving = impact && actor.index === 0 && actor.side !== goalSide;
+          const dive = diving ? (match.ball.y > actor.y ? 1 : -1) * Math.sin(clamp(goalAge * 3.1, 0, Math.PI)) : 0;
+          this.drawPlayer(ctx, actor, match.selected, match.time, dive);
+        }
       }
       if (match.phase === 'goal') this.drawGoalCelebration(ctx, match);
       if (match.phase === 'full') {

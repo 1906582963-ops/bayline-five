@@ -3,8 +3,8 @@
   const Bayline = window.Bayline = window.Bayline || {};
   const PITCH = { width: 104, depth: 64, goalTop: 23, goalBottom: 41, bar: 5.8 };
   const TEAMS = [
-    { name: 'Breakwater', short: 'BRK', color: '#57d9ed', light: '#c0f7ff', dark: '#126078', numbers: [1, 3, 6, 8, 11], names: ['Vale', 'Rios', 'Quay', 'Reed', 'Cove'] },
-    { name: 'Lantern Athletic', short: 'LNT', color: '#ff9c62', light: '#ffe0ae', dark: '#9d3e38', numbers: [1, 4, 5, 9, 10], names: ['Ember', 'Lumen', 'Wick', 'Flint', 'Halo'] },
+    { name: 'Breakwater', short: 'BRK', color: '#e54d3b', light: '#fff0cb', dark: '#8f2c42', accent: '#ff8a72', numbers: [1, 3, 6, 8, 11], names: ['Vale', 'Rios', 'Quay', 'Reed', 'Cove'] },
+    { name: 'Lantern Athletic', short: 'LNT', color: '#3470de', light: '#ffe075', dark: '#223f81', accent: '#84adff', numbers: [1, 4, 5, 9, 10], names: ['Ember', 'Lumen', 'Wick', 'Flint', 'Halo'] },
   ];
   const SHAPE = [[5, 32], [21, 32], [33, 14], [35, 49], [43, 32]];
   const LIMIT = 90;
@@ -33,6 +33,7 @@
       this.elapsed = 0;
       this.time = 0;
       this.recent = [];
+      this.goals = [];
       this.selected = this.players[4];
       this.kickoff(0);
       this.phase = 'title';
@@ -58,6 +59,8 @@
       this.claimLock = 0;
       this.brainTimer = 0;
       this.celebration = null;
+      this.tactic = null;
+      this.pressing = null;
       for (const player of this.players) {
         player.x = player.homeX;
         player.y = player.homeY;
@@ -119,6 +122,7 @@
       const holder = this.ball.holder;
       this.actionLock = 0.44;
       player.stamina = Math.max(0, player.stamina - 0.075);
+      this.tactic = { name: 'PRESS', player, until: this.time + 0.72 };
       if (holder && holder.side !== player.side && distance(player, holder) < 4.5 && holder.cooldown <= 0) {
         this.claim(player);
         this.record('TACKLE', `${player.name} wins the ball.`, 0);
@@ -135,9 +139,14 @@
         return next < best.cost ? { mate, cost: next } : best;
       }, { mate: null, cost: Infinity }).mate;
       const travel = clamp(distance(player, target) / 44, 0.22, 0.68);
-      this.kick(player, target.x + target.vx * travel, target.y + target.vy * travel, 34 + travel * 18, 1.2);
+      const leadX = clamp(target.x + target.vx * travel + (aim ? clamp(aim.x - target.x, -9, 9) : 0), 3, 101);
+      const leadY = clamp(target.y + target.vy * travel + (aim ? clamp(aim.y - target.y, -6, 6) : 0), 3, 61);
+      const through = (leadX - player.x) * (player.side ? -1 : 1) > 7;
+      const start = { x: this.ball.x, y: this.ball.y };
+      this.kick(player, leadX, leadY, 34 + travel * 18, through ? 3.1 : 1.7);
       this.stats[player.side].passes++;
       if (player.side === 0) this.selected = target;
+      this.tactic = { name: through ? 'THROUGH BALL' : 'PASS', player, target, start, end: { x: leadX, y: leadY }, until: this.time + 0.95 };
       this.onEvent?.('PASS', player.side);
     }
 
@@ -156,6 +165,7 @@
       const loft = clamp(span / launch * 8, 2.5, 7.6) + charge * 2.3;
       this.kick(player, target.x + (player.side ? -1 : 1) * 3, target.y, launch, loft);
       this.stats[player.side].shots++;
+      this.tactic = { name: charge > 0.55 ? 'LIFTED SHOT' : 'SHOT', player, until: this.time + 0.88 };
       this.record('SHOT', `${player.name} goes for goal.`, player.side);
     }
 
@@ -293,7 +303,9 @@
       const challenger = lead[1 - holder.side];
       const approach = vector(holder.x - challenger.x, holder.y - challenger.y);
       const closing = approach.x * challenger.vx + approach.y * challenger.vy;
-      if (holder.cooldown <= 0 && challenger.cooldown <= 0 && distance(holder, challenger) < 2.78 && closing > 3) {
+      const gap = distance(holder, challenger);
+      if (closing > 3 && gap < 11) this.pressing = { challenger, until: this.time + 0.55 };
+      if (holder.cooldown <= 0 && challenger.cooldown <= 0 && gap < 2.78 && closing > 3) {
         this.claim(challenger);
         this.onEvent?.('TACKLE', challenger.side);
         return;
@@ -366,6 +378,7 @@
       this.phase = 'goal';
       this.phaseTime = 4.3;
       this.celebration = { side, scorer: scorer?.name ?? 'The ball', ownGoal: scorer?.side !== side };
+      this.goals.push({ ...this.celebration, minute: Math.max(1, Math.ceil(this.elapsed)) });
       this.record('GOAL', `${this.celebration.scorer} • ${this.celebration.ownGoal ? 'Own goal' : TEAMS[side].name}`, side);
     }
 

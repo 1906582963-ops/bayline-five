@@ -6,7 +6,7 @@
 
 Five-a-side football at Tideglass Park. Play as Breakwater against Lantern Athletic in one 90-second match. Switch defenders, play into space and hold your shot to lift it over the keeper.
 
-![Bayline Five during live play](screenshots/02-match.jpg)
+![Bayline Five during live play](screenshots/01-cover-match.jpg)
 
 ## Play
 
