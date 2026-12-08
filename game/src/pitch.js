@@ -2,6 +2,14 @@
   'use strict';
   const { PITCH, clamp } = window.Bayline;
 
+  function drawPitchAndGoals(ctx, pitch, crowd, match, impact) {
+    pitch.draw(ctx);
+    crowd.drawSpectators(ctx, match);
+    const scoringSide = match.celebration?.side;
+    pitch.drawGoal(ctx, 0, scoringSide === 1 ? impact : null);
+    pitch.drawGoal(ctx, PITCH.width, scoringSide === 0 ? impact : null);
+  }
+
   class Pitch {
     constructor(canvas) {
       this.canvas = canvas;
@@ -362,5 +370,5 @@
     };
   }
 
-  Object.assign(window.Bayline, { Pitch, pitchArt: { WIDTH, HEIGHT, TAU, project, polygon, ground, line, ellipse, seeded } });
+  Object.assign(window.Bayline, { Pitch, drawPitchAndGoals, pitchArt: { WIDTH, HEIGHT, TAU, project, polygon, ground, line, ellipse, seeded } });
 })();

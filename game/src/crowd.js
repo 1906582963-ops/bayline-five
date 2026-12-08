@@ -2,6 +2,35 @@
   'use strict';
   const { TEAMS, pitchArt: { WIDTH, HEIGHT, TAU, project, polygon, line, ellipse, seeded } } = window.Bayline;
 
+  function drawCrowdReaction(ctx, match, age) {
+    const event = match.celebration;
+    const color = TEAMS[event.side].accent;
+    const center = project(event.side ? 0 : 104, match.ball.y);
+    const random = seeded(277);
+    const flash = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, 224);
+    flash.addColorStop(0, `${color}a0`);
+    flash.addColorStop(1, `${color}00`);
+    ctx.globalAlpha = .65 + Math.sin(age * 9) * .17;
+    ctx.fillStyle = flash;
+    ctx.fillRect(0, 0, WIDTH, HEIGHT);
+    ctx.globalAlpha = 1;
+    const spread = Math.min(2.2, age + .3);
+    for (let i = 0; i < 145; i++) {
+      const x = center.x + (random() - .5) * 340 * spread;
+      const y = center.y - (105 + random() * 185) * spread + 36 * spread * spread;
+      const angle = random() * TAU;
+      const size = 1.1 + random() * 2.2;
+      line(ctx, [{ x, y }, { x: x + Math.cos(angle) * size * 2, y: y + Math.sin(angle) * size * 2 }], i % 3 ? color : '#fff1ab', size);
+    }
+    if (age < .8) {
+      ctx.strokeStyle = `${color}c5`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(center.x, center.y, 12 + age * 105, 5 + age * 51, 0, 0, TAU);
+      ctx.stroke();
+    }
+  }
+
   class Crowd {
     constructor() {
       this.crowd = this.buildCrowd();
@@ -49,36 +78,6 @@
       }
     }
 
-
-    drawGoalCelebration(ctx, match, age) {
-      const event = match.celebration;
-      const color = TEAMS[event.side].accent;
-      const center = project(event.side ? 0 : 104, match.ball.y);
-      const random = seeded(277);
-      const flash = ctx.createRadialGradient(center.x, center.y, 0, center.x, center.y, 224);
-      flash.addColorStop(0, `${color}a0`);
-      flash.addColorStop(1, `${color}00`);
-      ctx.globalAlpha = .65 + Math.sin(age * 9) * .17;
-      ctx.fillStyle = flash;
-      ctx.fillRect(0, 0, WIDTH, HEIGHT);
-      ctx.globalAlpha = 1;
-      const spread = Math.min(2.2, age + .3);
-      for (let i = 0; i < 145; i++) {
-        const x = center.x + (random() - .5) * 340 * spread;
-        const y = center.y - (105 + random() * 185) * spread + 36 * spread * spread;
-        const angle = random() * TAU;
-        const size = 1.1 + random() * 2.2;
-        line(ctx, [{ x, y }, { x: x + Math.cos(angle) * size * 2, y: y + Math.sin(angle) * size * 2 }], i % 3 ? color : '#fff1ab', size);
-      }
-      if (age < .8) {
-        ctx.strokeStyle = `${color}c5`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.ellipse(center.x, center.y, 12 + age * 105, 5 + age * 51, 0, 0, TAU);
-        ctx.stroke();
-      }
-    }
-
     drawFullTimeConfetti(ctx, match) {
       const age = match.time - match.finishedAt;
       if (match.winner === null || age > 4) return;
@@ -96,5 +95,5 @@
 
   }
 
-  window.Bayline.Crowd = Crowd;
+  Object.assign(window.Bayline, { Crowd, drawCrowdReaction });
 })();

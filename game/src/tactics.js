@@ -2,6 +2,10 @@
   'use strict';
   const { PITCH, clamp, distance, vector } = window.Bayline;
 
+  function updateStamina(player, dt, sprinting) {
+    player.stamina = clamp(player.stamina + dt * (sprinting ? -.29 : .17), 0, 1);
+  }
+
   function choosePass(players, passer, aim) {
     const teammates = players.filter(player => player.side === passer.side && player !== passer && player.index > 0);
     const forward = passer.side ? -1 : 1;
@@ -27,21 +31,6 @@
     const y = clamp(receiver.y + receiver.vy * travel + leadY, 3, 61);
     const through = (x - passer.x) * forward > 7;
     return { receiver, x, y, through, speed: 34 + travel * 18 };
-  }
-
-  function selectShotTarget(players, player, aim) {
-    const keeper = players[player.side ? 0 : 5];
-    const farPost = keeper.y > 32 ? 25.1 : 38.9;
-    const y = aim && Math.abs(aim.x - player.x) > 15 ? clamp(aim.y, 24.2, 39.8) : farPost;
-    return { x: player.side ? 0 : PITCH.width, y };
-  }
-
-  function launchLoftedShot(players, player, charge, aim) {
-    const target = selectShotTarget(players, player, aim);
-    const span = Math.hypot(target.x - player.x, target.y - player.y);
-    const speed = 43 + charge * 29;
-    const lift = clamp(span / speed * 8.6, 2.7, 6.5) + charge * 5.5;
-    return { x: target.x + (player.side ? -3 : 3), y: target.y, speed, lift };
   }
 
   function chooseTeamAction(holder, challenger, chainPasses) {
@@ -96,15 +85,11 @@
     };
   }
 
-  function updatePlayerStamina(player, dt, sprinting) {
-    player.stamina = clamp(player.stamina + dt * (sprinting ? -.29 : .17), 0, 1);
-  }
-
   function canWinChallenge(holder, challenger, gap, closing) {
     if (holder.cooldown > 0 || challenger.cooldown > 0 || challenger.stamina < .13) return false;
     const standing = Math.hypot(holder.vx, holder.vy) < 3.2;
     return standing ? gap < 3.65 : gap < 2.85 && closing > 3.1;
   }
 
-  Object.assign(window.Bayline, { choosePass, selectShotTarget, launchLoftedShot, chooseTeamAction, positionForPlayer, updatePlayerStamina, canWinChallenge });
+  Object.assign(window.Bayline, { choosePass, chooseTeamAction, positionForPlayer, updateStamina, canWinChallenge });
 })();

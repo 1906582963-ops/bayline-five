@@ -1,7 +1,20 @@
 (() => {
   'use strict';
   const { TEAMS, PITCH, clamp, vector, distance, choosePass, launchLoftedShot, chooseTeamAction,
-    positionForPlayer, updatePlayerStamina, canWinChallenge, advanceBall } = window.Bayline;
+    positionForPlayer, updateStamina, canWinChallenge, advanceBall } = window.Bayline;
+
+  function applyPress(match, holder, challenger) {
+    const approach = vector(holder.x - challenger.x, holder.y - challenger.y);
+    const closing = approach.x * challenger.vx + approach.y * challenger.vy;
+    const gap = distance(holder, challenger);
+    if (closing > 3 && gap < 11) match.pressing = { challenger, until: match.time + 0.55 };
+    if (!canWinChallenge(holder, challenger, gap, closing)) return false;
+    challenger.stamina = Math.max(0, challenger.stamina - 0.075);
+    match.claim(challenger);
+    match.onEvent?.('TACKLE', challenger.side);
+    return true;
+  }
+
   const SHAPE = [[5, 32], [21, 32], [33, 14], [35, 49], [43, 32]];
   const LIMIT = 90;
 
@@ -204,12 +217,12 @@
           const direction = controls.direction;
           const sprint = controls.sprint && player.stamina > 0.05 && Math.hypot(direction.x, direction.y) > 0;
           const speed = this.ball.holder === player ? 15.5 : 18;
-          updatePlayerStamina(player, dt, sprint);
+          updateStamina(player, dt, sprint);
           this.move(player, direction, speed + (sprint ? 9 : 0), dt);
         } else {
           const receiving = !this.ball.holder && this.tactic?.until > this.time && this.tactic.target === player;
           const target = positionForPlayer(player, lead[player.side], this.ball, this.players, receiving);
-          updatePlayerStamina(player, dt, target.pressing);
+          updateStamina(player, dt, target.pressing);
           const direction = vector(target.x - player.x, target.y - player.y);
           const speed = Math.min(target.speed, distance(player, target) * 4.3);
           this.move(player, direction, speed, dt);
@@ -250,26 +263,12 @@
       const holder = this.ball.holder;
       if (!holder) return;
       const challenger = lead[1 - holder.side];
-      if (this.applyPress(holder, challenger)) return;
+      if (applyPress(this, holder, challenger)) return;
       if (holder === this.selected || this.brainTimer > 0) return;
       this.brainTimer = .32;
       const action = chooseTeamAction(holder, challenger, this.sequencePasses);
       if (action === 'pass') this.pass(holder);
       if (action === 'shoot') this.shoot(holder, .54 + (holder.index % 3) * .095);
-    }
-
-    applyPress(holder, challenger) {
-      const approach = vector(holder.x - challenger.x, holder.y - challenger.y);
-      const closing = approach.x * challenger.vx + approach.y * challenger.vy;
-      const gap = distance(holder, challenger);
-      if (closing > 3 && gap < 11) this.pressing = { challenger, until: this.time + 0.55 };
-      if (canWinChallenge(holder, challenger, gap, closing)) {
-        challenger.stamina = Math.max(0, challenger.stamina - 0.075);
-        this.claim(challenger);
-        this.onEvent?.('TACKLE', challenger.side);
-        return true;
-      }
-      return false;
     }
 
     goal(side, scorer) {

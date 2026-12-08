@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { Pitch, Crowd, clamp, drawPlayer, drawBall, drawTactics, drawCharge,
+  const { Pitch, Crowd, clamp, drawPitchAndGoals, drawCrowdReaction, drawPlayer, drawBall, drawTactics, drawCharge,
     pitchArt: { WIDTH, HEIGHT, project } } = window.Bayline;
 
   class Stadium {
@@ -25,10 +25,7 @@
         ctx.translate(goal.x * (1 - zoom), goal.y * (1 - zoom));
         ctx.scale(zoom, zoom);
       }
-      this.pitch.draw(ctx);
-      this.crowd.drawSpectators(ctx, match);
-      this.pitch.drawGoal(ctx, 0, event?.side === 1 ? impact : null);
-      this.pitch.drawGoal(ctx, 104, event?.side === 0 ? impact : null);
+      drawPitchAndGoals(ctx, this.pitch, this.crowd, match, impact);
       if (match.charging) drawCharge(ctx, match, aim);
       if (match.phase === 'live') drawTactics(ctx, match);
       const closed = match.phase === 'full';
@@ -44,7 +41,7 @@
         }
       }
       if (impact) {
-        this.crowd.drawGoalCelebration(ctx, match, impact.age);
+        drawCrowdReaction(ctx, match, impact.age);
         drawBall(ctx, match.ball);
       }
       if (closed) {
