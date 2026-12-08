@@ -53,7 +53,7 @@
     const y = before.y + (ball.y - before.y) * cross;
     const z = before.z + (ball.z - before.z) * cross;
     if (y > PITCH.goalTop + .5 && y < PITCH.goalBottom - .5 && z < PITCH.bar - .5) {
-      ball.x = line + (line ? 2.8 : -2.8);
+      ball.x = line;
       ball.y = y;
       ball.z = z;
       match.goal(line ? 0 : 1, ball.last);
@@ -68,8 +68,8 @@
   function claimLooseBall(match, ball, speed) {
     for (const player of match.players) {
       if (player === ball.last && player.cooldown > 0) continue;
-      const reach = player.index === 0 ? 3.3 : 2.25;
-      const height = player.index === 0 ? 3.1 : speed > 36 ? 1.05 : 1.65;
+      const reach = player.index === 0 ? 3.45 : 2.25;
+      const height = player.index === 0 ? 3.08 - Math.min(.87, Math.abs(player.vy) * .061) : speed > 36 ? 1.05 : 1.65;
       if (ball.z < height && distance(player, ball) < reach) {
         match.claim(player);
         break;

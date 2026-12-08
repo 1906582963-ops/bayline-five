@@ -1,7 +1,7 @@
 (() => {
   'use strict';
-  const { TEAMS, PITCH, clamp, vector, distance, choosePass, selectShotTarget, positionForPlayer,
-    updatePlayerStamina, canWinChallenge, advanceBall } = window.Bayline;
+  const { TEAMS, PITCH, clamp, vector, distance, choosePass, launchLoftedShot, chooseTeamAction,
+    positionForPlayer, updatePlayerStamina, canWinChallenge, advanceBall } = window.Bayline;
   const SHAPE = [[5, 32], [21, 32], [33, 14], [35, 49], [43, 32]];
   const LIMIT = 90;
 
@@ -11,7 +11,7 @@
       this.players = TEAMS.flatMap((team, side) => SHAPE.map(([x, y], index) => ({
         side, index, number: team.numbers[index], name: team.names[index],
         homeX: side ? PITCH.width - x : x, homeY: side ? PITCH.depth - y : y,
-        x, y, vx: 0, vy: 0, facing: { x: side ? -1 : 1, y: 0 }, stamina: 1, gait: index * 1.3,
+        x, y, vx: 0, vy: 0, facing: { x: side ? -1 : 1, y: 0 }, stamina: 1, gait: index * 1.3, kickAt: -1,
       })));
       this.preview();
     }
@@ -51,6 +51,8 @@
       this.celebration = null;
       this.tactic = null;
       this.pressing = null;
+      this.sequenceSide = side;
+      this.sequencePasses = 0;
       for (const player of this.players) {
         player.x = player.homeX;
         player.y = player.homeY;
@@ -58,6 +60,7 @@
         player.vy = 0;
         player.facing = { x: player.side ? -1 : 1, y: 0 };
         player.cooldown = 0;
+        player.kickAt = -1;
       }
       const taker = this.players[side * 5 + 4];
       taker.x = 52 - taker.facing.x * 2.1;
@@ -128,17 +131,15 @@
       const start = { x: this.ball.x, y: this.ball.y };
       this.kick(player, x, y, speed, through ? 3.6 : 2.3);
       this.stats[player.side].passes++;
+      this.sequencePasses++;
       if (player.side === 0) this.selected = receiver;
       this.tactic = { name: through ? 'THROUGH BALL' : 'PASS', player, target: receiver, start, end: { x, y }, until: this.time + 1.12 };
       this.onEvent?.('PASS', player.side);
     }
 
     shoot(player, charge, aim) {
-      const target = selectShotTarget(this.players, player, aim);
-      const span = Math.hypot(target.x - player.x, target.y - player.y);
-      const launch = 45 + charge * 30;
-      const loft = clamp(span / launch * 9, 2.9, 7) + charge * 6.4;
-      this.kick(player, target.x + (player.side ? -1 : 1) * 3, target.y, launch, loft);
+      const flight = launchLoftedShot(this.players, player, charge, aim);
+      this.kick(player, flight.x, flight.y, flight.speed, flight.lift);
       this.stats[player.side].shots++;
       this.tactic = { name: charge > 0.55 ? 'LIFTED SHOT' : 'SHOT', player, power: charge, until: this.time + 0.88 };
       this.record('SHOT', `${player.name} goes for goal.`, player.side);
@@ -150,10 +151,16 @@
       this.ball.trail = [{ x: this.ball.x, y: this.ball.y, z: 0.3 }];
       this.claimLock = 0.17;
       player.cooldown = 0.38;
+      player.kickAt = this.time;
+      player.kickDirection = direction;
     }
 
     claim(player) {
       const changed = this.ball.last?.side !== player.side;
+      if (player.side !== this.sequenceSide) {
+        this.sequenceSide = player.side;
+        this.sequencePasses = 0;
+      }
       Object.assign(this.ball, { holder: player, last: player, vx: 0, vy: 0, z: 0, vz: 0 });
       player.cooldown = 0.5;
       this.brainTimer = 0.54;
@@ -200,7 +207,8 @@
           updatePlayerStamina(player, dt, sprint);
           this.move(player, direction, speed + (sprint ? 9 : 0), dt);
         } else {
-          const target = positionForPlayer(player, lead[player.side], this.ball, this.players);
+          const receiving = !this.ball.holder && this.tactic?.until > this.time && this.tactic.target === player;
+          const target = positionForPlayer(player, lead[player.side], this.ball, this.players, receiving);
           updatePlayerStamina(player, dt, target.pressing);
           const direction = vector(target.x - player.x, target.y - player.y);
           const speed = Math.min(target.speed, distance(player, target) * 4.3);
@@ -242,6 +250,15 @@
       const holder = this.ball.holder;
       if (!holder) return;
       const challenger = lead[1 - holder.side];
+      if (this.applyPress(holder, challenger)) return;
+      if (holder === this.selected || this.brainTimer > 0) return;
+      this.brainTimer = .32;
+      const action = chooseTeamAction(holder, challenger, this.sequencePasses);
+      if (action === 'pass') this.pass(holder);
+      if (action === 'shoot') this.shoot(holder, .54 + (holder.index % 3) * .095);
+    }
+
+    applyPress(holder, challenger) {
       const approach = vector(holder.x - challenger.x, holder.y - challenger.y);
       const closing = approach.x * challenger.vx + approach.y * challenger.vy;
       const gap = distance(holder, challenger);
@@ -250,26 +267,23 @@
         challenger.stamina = Math.max(0, challenger.stamina - 0.075);
         this.claim(challenger);
         this.onEvent?.('TACKLE', challenger.side);
-        return;
+        return true;
       }
-      if (holder === this.selected || this.brainTimer > 0) return;
-      this.brainTimer = 0.4;
-      if (holder.index === 0) this.pass(holder);
-      else if ((holder.side ? holder.x : 104 - holder.x) < 46 && Math.abs(holder.y - 32) < 23) this.shoot(holder, 0.72);
-      else if (distance(holder, challenger) < 9) this.pass(holder);
+      return false;
     }
 
     goal(side, scorer) {
       this.score[side]++;
       this.phase = 'goal';
-      this.phaseTime = 4.3;
-      this.celebration = { side, scorer: scorer?.name ?? 'The ball', ownGoal: scorer?.side !== side };
-      this.goals.push({ ...this.celebration, minute: Math.max(1, Math.ceil(this.elapsed)) });
+      this.phaseTime = 3.45;
+      this.celebration = { side, scorer: scorer?.name ?? 'The ball', ownGoal: scorer?.side !== side, start: this.time };
+      this.goals.push({ side, scorer: this.celebration.scorer, ownGoal: this.celebration.ownGoal, minute: Math.max(1, Math.ceil(this.elapsed)) });
       this.record('GOAL', `${this.celebration.scorer} • ${this.celebration.ownGoal ? 'Own goal' : TEAMS[side].name}`, side);
     }
 
     finish() {
       this.phase = 'full';
+      this.finishedAt = this.time;
       this.charging = false;
       this.charge = 0;
       this.record('FULL TIME', 'The final whistle at Tideglass Park.');

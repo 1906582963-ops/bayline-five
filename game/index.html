@@ -10,8 +10,12 @@
   <script defer src="src/tactics.js"></script>
   <script defer src="src/ballPhysics.js"></script>
   <script defer src="src/match.js"></script>
+  <script defer src="src/pitch.js"></script>
+  <script defer src="src/crowd.js"></script>
+  <script defer src="src/players.js"></script>
   <script defer src="src/stadium.js"></script>
   <script defer src="src/controls.js"></script>
+  <script defer src="src/audio.js"></script>
   <script defer src="src/scoreboard.js"></script>
   <script defer src="src/game.js"></script>
   <title>Bayline Five — Five-a-side football</title>
@@ -56,7 +60,7 @@
     <footer id="control-dock" class="control-dock" aria-label="Game controls">
       <div class="player-card">
         <span id="player-number" aria-hidden="true">11</span>
-        <div><strong id="player-name">COVE</strong><span class="energy" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="stamina"></i></span></div>
+        <div><strong id="player-name">COVE</strong><span class="stamina-label">Stamina</span><span class="energy" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="stamina"></i></span></div>
       </div>
       <div class="power-card"><strong>SHOT POWER</strong><span class="power" aria-label="Shot power"><i id="power"></i></span><span id="power-value">0%</span></div>
       <div class="match-feed">

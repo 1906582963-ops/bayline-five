@@ -118,6 +118,7 @@
       this.text('player-name', match.selected.name.toUpperCase());
       const stamina = match.selected.stamina;
       this.elements.stamina.style.transform = `scaleX(${stamina.toFixed(3)})`;
+      this.elements.stamina.style.backgroundColor = stamina > .65 ? '#dcff7d' : stamina > .34 ? '#ffd065' : '#ff7762';
       this.elements.stamina.parentElement.setAttribute('aria-valuenow', String(Math.round(stamina * 100)));
       const lastPower = match.tactic?.until > match.time ? match.tactic.power : 0;
       const power = match.charging ? match.charge : lastPower ?? 0;

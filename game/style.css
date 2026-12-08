@@ -77,13 +77,14 @@ kbd { display: inline-block; padding: 4px 6px 3px; min-width: 23px; color: #e7f4
 .control-dock[data-phase="full"] :is(.player-card, .power-card) { display: none; }
 .player-card { display: flex; align-items: center; gap: 8px; min-width: 125px; font-family: var(--type-score); }
 #player-number { display: grid; place-items: center; width: 39px; height: 45px; border-radius: 4px; background: var(--home); color: #281b26; font-size: 27px; font-weight: 830; }
-#player-name { font-size: 16px; font-weight: 800; letter-spacing: .045em; }
-.energy, .power { display: block; width: 84px; height: 5px; margin-top: 5px; overflow: hidden; border-radius: 3px; background: #354854; }
+#player-name { font-size: 15px; font-weight: 800; letter-spacing: .045em; }
+.stamina-label { display: block; color: #e2f571; font: 760 10px/1 var(--type-score); letter-spacing: .055em; text-transform: uppercase; margin-top: 2px; }
+.energy, .power { display: block; width: 84px; height: 8px; margin-top: 3px; overflow: hidden; border-radius: 3px; background: #354854; }
 .energy i, .power i { display: block; width: 100%; height: 100%; background: var(--lemon); transform-origin: left; }
 .power i { background: #ff9d54; transform: scaleX(0); }
 .power-card { display: grid; grid-template-columns: auto auto; gap: 3px 5px; flex: none; align-items: center; padding-right: 12px; border-right: 1px solid #42606b; font: 760 11px/1 var(--type-score); color: #ffca7e; }
 .power-card strong { grid-column: 1 / -1; }
-.power-card .power { width: 72px; height: 7px; margin-top: 0; }
+.power-card .power { width: 72px; height: 8px; margin-top: 0; }
 #power-value { min-width: 28px; font-variant-numeric: tabular-nums; }
 .match-feed { flex: 1; display: grid; gap: 7px; min-width: 0; }
 .action { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
