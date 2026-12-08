@@ -16,7 +16,7 @@ Open `game/index.html` directly in desktop Chrome, or serve it with Node.js 22.1
 node serve.ts
 ```
 
-Open `http://localhost:8080`. Move with WASD or the arrows, hold Shift to sprint, press Space to pass or tackle, hold and release X to shoot, and press C to switch. For mouse play, enable pointer movement in the control dock. Click to shoot and right-click to pass or tackle. The keyboard works with either setting.
+Open `http://localhost:8080`. Move with WASD or the arrows, hold Shift to sprint, press Space to pass or tackle, hold and release X to shoot, and press C to switch. Select **Mouse** beside the scoreboard to enable pointer movement. Click to shoot and right-click to pass or tackle. The keyboard works with either setting.
 
 ---
 

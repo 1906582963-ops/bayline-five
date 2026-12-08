@@ -10,7 +10,7 @@
       this.elements = Object.fromEntries([
         'clock', 'phase', 'home-score', 'away-score', 'intro', 'kickoff-notice', 'goal-banner', 'goal-club', 'scorer',
         'result', 'outcome', 'final-score', 'home-shots', 'away-shots', 'home-passes', 'away-passes',
-        'home-possession', 'away-possession', 'goal-log', 'possession', 'commentary', 'player-number', 'player-name', 'stamina', 'power',
+        'home-possession', 'away-possession', 'possession-share', 'goal-log', 'possession', 'commentary', 'player-number', 'player-name', 'stamina', 'power', 'power-value', 'control-dock',
       ].map(id => [id, document.getElementById(id)]));
     }
 
@@ -27,6 +27,7 @@
       el['kickoff-notice'].hidden = phase !== 'kickoff';
       el['goal-banner'].hidden = phase !== 'goal';
       el.result.hidden = phase !== 'full';
+      el['control-dock'].dataset.phase = phase;
       this.text('phase', PHASES[phase]);
       if (phase === 'goal') {
         el['goal-banner'].dataset.side = celebration.side;
@@ -54,6 +55,7 @@
       this.text('away-passes', awayStats.passes);
       this.text('home-possession', `${possession}%`);
       this.text('away-possession', `${100 - possession}%`);
+      this.elements['possession-share'].style.width = `${possession}%`;
       this.elements['goal-log'].hidden = match.goals.length === 0;
       this.text('goal-log', match.goals.slice(-4).map(goal => `${goal.scorer} ${goal.minute}′`).join(' · '));
     }
@@ -82,19 +84,22 @@
 
     renderRadar(match) {
       const ctx = this.radar;
+      const { width, height } = ctx.canvas;
+      const cx = width / 2;
+      const cy = height / 2;
       ctx.fillStyle = '#172e35';
-      ctx.fillRect(0, 0, 108, 58);
+      ctx.fillRect(0, 0, width, height);
       ctx.strokeStyle = '#6f9190';
-      ctx.strokeRect(4.5, 4.5, 99, 49);
+      ctx.strokeRect(4.5, 4.5, width - 9, height - 9);
       ctx.beginPath();
-      ctx.moveTo(54, 4);
-      ctx.lineTo(54, 54);
-      ctx.moveTo(61, 29);
-      ctx.arc(54, 29, 7, 0, Math.PI * 2);
+      ctx.moveTo(cx, 4);
+      ctx.lineTo(cx, height - 4);
+      ctx.moveTo(cx + 7, cy);
+      ctx.arc(cx, cy, 7, 0, Math.PI * 2);
       ctx.stroke();
       const mark = (point, radius, color) => {
         ctx.beginPath();
-        ctx.arc(5 + point.x * 98 / PITCH.width, 5 + point.y * 48 / PITCH.depth, radius, 0, Math.PI * 2);
+        ctx.arc(5 + point.x * (width - 10) / PITCH.width, 5 + point.y * (height - 10) / PITCH.depth, radius, 0, Math.PI * 2);
         ctx.fillStyle = color;
         ctx.fill();
       };
@@ -114,7 +119,10 @@
       const stamina = match.selected.stamina;
       this.elements.stamina.style.transform = `scaleX(${stamina.toFixed(3)})`;
       this.elements.stamina.parentElement.setAttribute('aria-valuenow', String(Math.round(stamina * 100)));
-      this.elements.power.style.transform = `scaleX(${match.charge.toFixed(3)})`;
+      const lastPower = match.tactic?.until > match.time ? match.tactic.power : 0;
+      const power = match.charging ? match.charge : lastPower ?? 0;
+      this.elements.power.style.transform = `scaleX(${power.toFixed(3)})`;
+      this.text('power-value', `${Math.round(power * 100)}%`);
       this.renderRadar(match);
     }
   }

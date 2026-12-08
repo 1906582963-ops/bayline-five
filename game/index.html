@@ -6,6 +6,9 @@
   <meta name="theme-color" content="#0b1520">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <script defer src="src/football.js"></script>
+  <script defer src="src/tactics.js"></script>
+  <script defer src="src/ballPhysics.js"></script>
   <script defer src="src/match.js"></script>
   <script defer src="src/stadium.js"></script>
   <script defer src="src/controls.js"></script>
@@ -22,7 +25,7 @@
         <div class="clock"><span id="clock">00:00</span><span id="phase">PRE-MATCH</span></div>
         <div class="club away"><b id="away-score">0</b><span class="club-name">Lantern Athletic</span><span class="club-mark away-mark" aria-hidden="true"></span></div>
       </div>
-      <button type="button" id="sound" class="quiet" aria-pressed="false">Sound on</button>
+      <div class="settings"><button type="button" id="mouse" class="quiet" aria-pressed="false" title="Pointer to move, click to shoot, right-click to pass or tackle">Mouse</button><button type="button" id="sound" class="quiet" aria-pressed="false">Sound on</button></div>
     </header>
 
     <section id="stadium" class="stadium" data-phase="title" aria-label="Tideglass Park pitch">
@@ -44,22 +47,23 @@
         <div class="statline"><strong id="home-shots">0</strong><span>Shots</span><strong id="away-shots">0</strong></div>
         <div class="statline"><strong id="home-passes">0</strong><span>Passes</span><strong id="away-passes">0</strong></div>
         <div class="statline"><strong id="home-possession">50%</strong><span>Possession</span><strong id="away-possession">50%</strong></div>
+        <div class="possession-bar" aria-hidden="true"><i id="possession-share"></i></div>
         <p id="goal-log" hidden></p>
         <button type="button" id="rematch" class="primary">Rematch <kbd>Enter</kbd></button>
       </section>
     </section>
 
-    <footer class="control-dock" aria-label="Game controls">
+    <footer id="control-dock" class="control-dock" aria-label="Game controls">
       <div class="player-card">
         <span id="player-number" aria-hidden="true">11</span>
-        <div><strong id="player-name">COVE</strong><span class="energy" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="stamina"></i></span><span class="power" aria-label="Shot power"><i id="power"></i></span></div>
+        <div><strong id="player-name">COVE</strong><span class="energy" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="stamina"></i></span></div>
       </div>
+      <div class="power-card"><strong>SHOT POWER</strong><span class="power" aria-label="Shot power"><i id="power"></i></span><span id="power-value">0%</span></div>
       <div class="match-feed">
         <div class="action"><strong id="possession">BREAKWATER · YOU</strong><span id="commentary" role="status">90-second match · Play rebounds off the touchlines.</span></div>
         <div class="key-guide"><span><kbd>WASD</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Space</kbd> Pass / tackle</span><span><kbd>X</kbd> Hold to shoot</span><span><kbd>C</kbd> Switch</span></div>
       </div>
-      <button type="button" id="mouse" class="quiet" aria-pressed="false" title="Pointer to move, click to shoot, right-click to pass or tackle">Pointer move off</button>
-      <canvas id="radar" width="108" height="58" aria-label="Tactical radar showing both teams and the ball"></canvas>
+      <canvas id="radar" width="144" height="54" aria-label="Tactical radar showing both teams and the ball"></canvas>
     </footer>
   </main>
 </body>

@@ -37,7 +37,6 @@
   byId('mouse').addEventListener('click', event => {
     controls.pointerMode = !controls.pointerMode;
     controls.pointer = null;
-    event.currentTarget.textContent = `Pointer move ${controls.pointerMode ? 'on' : 'off'}`;
     event.currentTarget.setAttribute('aria-pressed', String(controls.pointerMode));
     event.currentTarget.blur();
   });
