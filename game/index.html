@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1520">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="src/match.js"></script>
+  <script defer src="src/stadium.js"></script>
+  <script defer src="src/controls.js"></script>
+  <script defer src="src/game.js"></script>
+  <title>Bayline Five — Five-a-side football</title>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="identity"><span class="crest" aria-hidden="true"><i></i><i></i><i></i></span><strong>BAYLINE<span> FIVE</span></strong></div>
+      <div class="venue"><span>TIDEGLASS PARK</span><span>5-A-SIDE FOOTBALL</span></div>
+      <button type="button" id="sound" class="quiet" aria-pressed="false">Sound on</button>
+    </header>
+
+    <section id="stadium" class="stadium" data-phase="title" aria-label="Tideglass Park pitch">
+      <canvas id="pitch" width="1200" height="568" aria-label="Five players in blue face five players in orange on a waterfront football pitch"></canvas>
+      <div id="scoreboard" class="scoreboard" aria-label="Scoreboard">
+        <div class="club home"><span class="club-mark" aria-hidden="true"></span><span class="club-name">Breakwater</span><b id="home-score">0</b></div>
+        <div class="club away"><b id="away-score">0</b><span class="club-name">Lantern Athletic</span><span class="club-mark" aria-hidden="true"></span></div>
+        <div class="clock"><span id="clock">00:00</span><span id="phase">PRE-MATCH</span></div>
+      </div>
+
+      <section id="intro" class="intro" aria-labelledby="title">
+        <h1 id="title">BAYLINE<span>FIVE</span></h1>
+        <button type="button" id="kickoff" class="primary">Kick off <kbd>Enter</kbd></button>
+      </section>
+
+      <div id="kickoff-notice" class="kickoff-notice" hidden><span>●</span> KICKOFF</div>
+      <div id="goal-banner" class="goal-banner" hidden>
+        <span id="goal-club"></span><strong>GOAL!</strong><span id="scorer"></span>
+      </div>
+      <section id="result" class="result" hidden aria-label="Match result">
+        <p>FULL TIME <span>·</span> TIDEGLASS PARK</p>
+        <h2 id="outcome">Match drawn</h2>
+        <div id="final-score" class="final-score">0 <span>:</span> 0</div>
+        <div class="statline"><strong id="home-shots">0</strong><span>Shots</span><strong id="away-shots">0</strong></div>
+        <div class="statline"><strong id="home-possession">50%</strong><span>Possession</span><strong id="away-possession">50%</strong></div>
+        <button type="button" id="rematch" class="primary">Play again <kbd>Enter</kbd></button>
+      </section>
+      <div class="status-strip"><span id="possession">BREAKWATER · YOU</span><span id="commentary" role="status">90-second match · Play rebounds off the touchlines.</span></div>
+    </section>
+
+    <footer class="control-dock" aria-label="Game controls">
+      <div class="player-card">
+        <span id="player-number" aria-hidden="true">11</span>
+        <div><strong id="player-name">COVE</strong><span class="energy" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="stamina"></i></span></div>
+      </div>
+      <div class="key-guide">
+        <span><kbd>WASD</kbd> Move</span><span><kbd>Shift</kbd> Sprint</span><span><kbd>Space</kbd> Pass / tackle</span><span><kbd>X</kbd> Hold to shoot</span><span><kbd>C</kbd> Switch</span>
+      </div>
+      <button type="button" id="mouse" class="quiet" aria-pressed="false" title="Pointer to move, click to shoot, right-click to pass or tackle">Pointer move off</button>
+    </footer>
+  </main>
+</body>
+</html>
